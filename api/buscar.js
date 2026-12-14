@@ -19,6 +19,8 @@
 // Variables en Vercel: GOOGLE_PLACES_KEY y las que crea Upstash al conectarlo
 // (KV_REST_API_URL + KV_REST_API_TOKEN, o UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN).
 
+const { autorizado, sinAcceso } = require("./_acceso");
+
 const UA = "URCA-Radar/1.0 (+https://www.urca.agency)";
 const MAX_OSM = 400;
 const LIMITE_GRATIS_GOOGLE = 1000;  // lo que regala Google al mes (Text Search Enterprise)
@@ -299,12 +301,15 @@ async function buscarGoogle(sector, lugar, bbox) {
 // ───────────────────────────── función
 
 module.exports = async function handler(req, res) {
+  if (!autorizado(req)) return sinAcceso(res);
   const q = new URL(req.url, "http://x").searchParams;
   const responder = (codigo, datos, cache) => {
     res.statusCode = codigo;
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.setHeader("X-Robots-Tag", "noindex");
-    res.setHeader("Cache-Control", cache ? "public, s-maxage=21600, stale-while-revalidate=86400" : "no-store");
+    // Caché solo en el navegador de quien busca (private): con contraseña, la CDN no debe servir
+    // resultados a quien no ha entrado. Repetir la búsqueda en 6 h en el mismo navegador no gasta cupo.
+    res.setHeader("Cache-Control", cache ? "private, max-age=21600" : "no-store");
     res.end(JSON.stringify(datos));
   };
 

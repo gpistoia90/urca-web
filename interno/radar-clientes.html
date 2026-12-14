@@ -110,6 +110,39 @@ ul.porque { margin: 0; padding-left: 18px; font-size: 14px; display: flex; flex-
 .mensaje { background: var(--soft); border-radius: 10px; padding: 12px 14px; display: flex; gap: 12px; align-items: flex-start; }
 .mensaje p { flex: 1; min-width: 0; font-size: 14.5px; }
 .pie-ficha { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 13.5px; }
+
+/* Acceso */
+.top-dcha { display: inline-flex; gap: 10px; align-items: center; }
+.salir { background: none; border: 1px solid var(--d-line); color: var(--d-muted); border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; }
+.salir:hover { color: var(--d-ink); }
+form.entrada { margin-top: 18px; display: grid; grid-template-columns: minmax(0, 360px) auto; gap: 10px; align-items: end; }
+.entrada-nota { grid-column: 1 / -1; font-size: 13.5px; color: var(--d-muted); }
+.entrada-nota.error { color: #FFB4A3; }
+
+/* Preparar el mensaje con IA */
+.ia { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ia span { color: var(--muted); }
+.ia a { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-decoration: none;
+  border-radius: 999px; padding: 5px 12px; font-size: 13px; font-weight: 500; }
+.ia a:hover { border-color: var(--accent); }
+.ia a::after { content: "↗"; font-size: 11px; color: var(--muted); }
+
+/* Empieza por aquí */
+.destacada { margin-top: 12px; border-radius: 14px; background: var(--d-ground); color: var(--d-ink); padding: 16px 18px; display: grid;
+  grid-template-columns: minmax(0, 1fr) auto; gap: 10px 18px; align-items: start; }
+.destacada > * { min-width: 0; }
+.destacada .eti { grid-column: 1 / -1; font: 500 11.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--lime); }
+.destacada h2 { font: 600 22px/1.15 var(--display); margin: 0; overflow-wrap: anywhere; }
+.destacada .meta { color: var(--d-muted); margin-top: 4px; }
+.destacada .nota { margin-top: 10px; font-size: 14.5px; }
+.destacada .nota b { color: var(--lime); font-weight: 600; }
+.destacada .punt-grande { text-align: right; }
+.destacada .punt-grande b { display: block; font: 600 38px/1 var(--display); color: var(--lime); font-variant-numeric: tabular-nums; }
+.destacada .punt-grande span { font-size: 12px; color: var(--d-muted); }
+.destacada .acciones-d { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.destacada .btn-borde { border-color: var(--d-line); color: var(--d-ink); }
+.destacada .ia a { background: transparent; border-color: var(--d-line); color: var(--d-ink); }
+.destacada .ia a::after, .destacada .ia span { color: var(--d-muted); }
 .mas { display: flex; justify-content: center; margin-top: 6px; }
 footer { border-top: 1px solid var(--line); padding-block: 16px 28px; font-size: 12.5px; color: var(--muted); }
 .leaflet-container { font: inherit; }
@@ -123,6 +156,9 @@ footer { border-top: 1px solid var(--line); padding-block: 16px 28px; font-size:
   #mapa { height: 46vh; }
 }
 @media (max-width: 600px) {
+  form.entrada { grid-template-columns: minmax(0, 1fr); }
+  .destacada { grid-template-columns: minmax(0, 1fr); }
+  .destacada .punt-grande { text-align: left; }
   form.buscador { grid-template-columns: minmax(0, 1fr); }
   .cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cuerpo { grid-template-columns: minmax(0, 1fr); }
@@ -138,18 +174,23 @@ footer { border-top: 1px solid var(--line); padding-block: 16px 28px; font-size:
   <div class="wrap">
     <div class="top">
       <a href="/" aria-label="URCA, inicio"><img src="/img/urca-lockup-sobre-oscuro.svg" alt="URCA" width="107" height="34"></a>
-      <span class="sello">Uso interno · no indexada</span>
+      <span class="top-dcha"><span class="sello">Uso interno · con contraseña</span><button type="button" class="salir" id="salir" hidden>Salir</button></span>
     </div>
     <h1>Radar de clientes</h1>
     <p class="entradilla">Elige un sector y un municipio. El radar busca los negocios en el mapa, entra en su web y te dice si se anuncian en Google o Meta, si miden y por dónde abrir la conversación.</p>
-    <form class="buscador" id="buscador">
+    <form class="entrada" id="entrada" hidden>
+      <div class="campo"><label for="clave">Contraseña del radar</label><input id="clave" type="password" autocomplete="current-password" required></div>
+      <button class="btn btn-lima" id="entrar" type="submit">Entrar</button>
+      <p class="entrada-nota" id="entrada-nota" role="status">Escribe la contraseña del equipo para usar el radar.</p>
+    </form>
+    <form class="buscador" id="buscador" hidden>
       <div class="campo"><label for="sector">Sector</label><select id="sector" required><option value="">Cargando…</option></select></div>
       <div class="campo"><label for="lugar">Municipio o barrio</label><input id="lugar" type="text" placeholder="Sabadell, Gràcia (Barcelona)…" autocomplete="off" required></div>
       <div class="campo"><label for="fuente">Fuente</label>
         <select id="fuente"><option value="osm">OpenStreetMap</option><option value="google" disabled>Google Maps (sin activar)</option></select></div>
       <button class="btn btn-lima" id="buscar" type="submit">Buscar clientes</button>
     </form>
-    <p class="nota-fuente" id="nota-fuente">OpenStreetMap es gratis pero incompleto: en clínicas, peluquerías o gimnasios faltan muchos negocios. Google Maps tiene casi todos y se activa con una clave en Vercel.</p>
+    <p class="nota-fuente" id="nota-fuente" hidden>OpenStreetMap es gratis pero incompleto: en clínicas, peluquerías o gimnasios faltan muchos negocios. Google Maps tiene casi todos y se activa con una clave en Vercel.</p>
   </div>
 </header>
 
@@ -160,7 +201,7 @@ footer { border-top: 1px solid var(--line); padding-block: 16px 28px; font-size:
   </div>
   <div id="aviso" class="aviso" hidden></div>
 
-  <div class="mesa">
+  <div class="mesa" id="mesa" hidden>
     <div class="mapa-caja">
       <div id="mapa" role="region" aria-label="Mapa de resultados"></div>
       <div class="mapa-pie">
@@ -184,6 +225,7 @@ footer { border-top: 1px solid var(--line); padding-block: 16px 28px; font-size:
         <span id="cuenta"></span>
         <button type="button" class="btn btn-borde" id="exportar">Descargar lista (CSV para Excel)</button>
       </div>
+      <section class="destacada" id="destacada" aria-label="Por dónde empezar" hidden></section>
       <div id="lista">
         <div class="vacio"><b>Busca tu primera lista de clientes</b>
           <ol><li>Elige un sector, por ejemplo «Clínicas dentales».</li><li>Escribe un municipio o «barrio, ciudad».</li><li>El radar analiza cada web y ordena los negocios por oportunidad para URCA.</li></ol>
@@ -214,7 +256,7 @@ const SITUACIONES = [
 const NOMBRE_SIT = Object.fromEntries(SITUACIONES);
 const POR_PAGINA = 20;
 
-let sectores = [], busqueda = null, negocios = [], visibles = 20;
+let sectores = [], busqueda = null, negocios = [], visibles = 20, analisisListo = false;
 const filtros = { prioridad: "Todas", situacion: "", contacto: false, ocultar: false, orden: "prioridad" };
 let contactados = {};
 try { contactados = JSON.parse(localStorage.getItem("urca-radar-contactados") || "{}"); } catch (_) {}
@@ -280,6 +322,72 @@ function mensaje(n, ev) {
     case "caida": return `Hola. He intentado entrar en la web de ${n.nombre} y no carga. ¿Lo sabías? Si haces publicidad o te buscan en Google, ahora mismo esas visitas se pierden.`;
     default: return "";
   }
+}
+
+// ─────────────── preparar el mensaje con IA
+// Abre Claude o ChatGPT con todo lo que el radar sabe del negocio. Usa la cuenta de quien pulsa:
+// a URCA no le cuesta nada. Nada se envía hasta que la persona lo manda en Claude o ChatGPT.
+function promptIA(n, ev) {
+  const s = n.scan && n.scan.ok ? n.scan : null;
+  const sector = (sectores.find(x => x.id === (busqueda && busqueda.sector)) || {}).nombre || "";
+  const sn = v => v ? "sí" : "no se ve";
+  const lineas = [
+    "Trabajo en URCA, una agencia de Google Ads y Meta Ads para pymes en España. Estoy prospectando este negocio y quiero escribirle por primera vez.",
+    "",
+    "Negocio: " + n.nombre,
+    sector ? "Sector: " + sector : "",
+    "Zona: " + (n.direccion || lugarCorto()),
+    "Web: " + (n.web || "no tiene o no la conocemos"),
+    n.resenas != null ? `Google: ${n.valoracion}★ con ${n.resenas} reseñas` : "",
+    s ? `Lo que vimos en su web: publicidad ${s.publicidad.length ? "en " + s.publicidad.join(" y ") : "no se ve"}; Google Analytics ${sn(s.ga4)}; reserva online ${s.reservas.length ? s.reservas.join(", ") : "no se ve"}; WhatsApp ${sn(s.whatsapp)}; formulario ${sn(s.formulario)}; adaptada al móvil ${sn(s.movil)}; carga en ${s.segundos} s.` : "",
+    "Por qué nos parece una oportunidad: " + ev.porque.join(" "),
+    "",
+    "Escríbeme, en español de España y tuteando:",
+    "1. Un primer mensaje de WhatsApp de 3 o 4 frases que abra con una pregunta sobre lo que vimos. Plantéalo como pregunta, no como afirmación: lo vimos desde fuera y puede fallar. Sin prometer resultados, sin inventar datos ni casos.",
+    "2. La misma idea en un email corto, con asunto.",
+    "3. Tres preguntas para la primera llamada.",
+    n.web ? "Si puedes, entra antes en su web para confirmar lo que te digo." : "",
+  ];
+  return lineas.filter((l, i, a) => l !== "" || (a[i - 1] !== "" && i > 0)).join("\n").slice(0, 1900);
+}
+
+function enlacesIA(n, ev) {
+  const p = encodeURIComponent(promptIA(n, ev));
+  return `<span class="ia"><span>Preparar con IA:</span>` +
+    `<a href="https://claude.ai/new?q=${p}" target="_blank" rel="noopener">Claude</a>` +
+    `<a href="https://chatgpt.com/?q=${p}" target="_blank" rel="noopener">ChatGPT</a></span>`;
+}
+
+// ─────────────── empieza por aquí
+// La mejor oportunidad de la búsqueda: más puntos, que se pueda contactar y que no sea cadena
+// ni tenga ya montado lo que vende URCA. Solo cuando el análisis de webs ha terminado.
+function mejorOportunidad() {
+  const contactable = n => n.telefono || n.email || (n.scan && n.scan.ok && (n.scan.formulario || n.scan.whatsapp));
+  return negocios
+    .filter(n => n.ev && n.ev.pts != null && n.ev.prioridad !== "Baja" && n.ev.sit !== "montado" && !n.cadena && contactable(n) && !contactados[n.id])
+    .sort((a, b) => (b.ev.pts - a.ev.pts) || ((a.resenas ?? 1e9) - (b.resenas ?? 1e9)))[0] || null;
+}
+
+function pintarDestacada() {
+  const caja = $("destacada");
+  const n = analisisListo ? mejorOportunidad() : null;
+  if (!n) { caja.hidden = true; caja.innerHTML = ""; return; }
+  const ev = n.ev, m = mensaje(n, ev);
+  const contacto = [n.telefono ? `<a href="tel:${esc(n.telefono.replace(/[^\d+]/g, ""))}">${esc(n.telefono)}</a>` : "", n.email ? esc(n.email) : ""].filter(Boolean).join(" · ");
+  caja.innerHTML = `
+    <p class="eti">Empieza por aquí</p>
+    <div>
+      <h2>${esc(n.nombre)}</h2>
+      <p class="meta">${esc(NOMBRE_SIT[ev.sit])}${n.direccion ? " · " + esc(n.direccion) : ""}${n.resenas != null ? ` · ${esc(n.valoracion)}★ (${esc(n.resenas)})` : ""}</p>
+      <p class="nota"><b>Por qué:</b> ${esc(ev.porque[0] || "")}${contacto ? `<br><b>Contacto:</b> ${contacto}` : ""}</p>
+    </div>
+    <div class="punt-grande"><b>${ev.pts}</b><span>de 100</span></div>
+    <div class="acciones-d">
+      <button type="button" class="btn btn-borde" data-ir="${esc(n.id)}">Ver la ficha</button>
+      ${m ? `<button type="button" class="btn btn-borde" data-copiar-texto="${esc(m)}">Copiar primer mensaje</button>` : ""}
+      ${enlacesIA(n, ev)}
+    </div>`;
+  caja.hidden = false;
 }
 
 // ─────────────── pintar
@@ -351,7 +459,7 @@ function ficha(n) {
       </dl></div>
       ${senales}
       ${m ? `<div class="ancho"><h3>Primer mensaje</h3><div class="mensaje"><p id="m-${esc(n.id)}">${esc(m)}</p><button type="button" class="btn btn-borde" data-copiar="m-${esc(n.id)}">Copiar</button></div></div>` : ""}
-      <div class="ancho pie-ficha"><label class="interruptor"><input type="checkbox" data-contactado="${esc(n.id)}"${contactados[n.id] ? " checked" : ""}> Ya lo hemos contactado</label>
+      <div class="ancho pie-ficha">${enlacesIA(n, ev)}<label class="interruptor"><input type="checkbox" data-contactado="${esc(n.id)}"${contactados[n.id] ? " checked" : ""}> Ya lo hemos contactado</label>
         <span class="meta">Se guarda solo en este navegador.</span></div>
     </div></details>`;
 }
@@ -383,7 +491,7 @@ function pintarMapa(lista) {
   }
 }
 
-function pintar() { negocios.forEach(n => { n.ev = evaluar(n); }); pintarCifras(); pintarLista(); }
+function pintar() { negocios.forEach(n => { n.ev = evaluar(n); }); pintarCifras(); pintarDestacada(); pintarLista(); }
 
 function avisar(texto, error) { const a = $("aviso"); a.textContent = texto || ""; a.hidden = !texto; a.classList.toggle("error", !!error); }
 function estado(texto, progreso) {
@@ -396,11 +504,13 @@ let ronda = 0;
 async function buscar(params) {
   const mia = ++ronda;
   $("buscar").disabled = true; $("buscar-zona").disabled = true;
+  analisisListo = false; $("destacada").hidden = true;
   avisar(""); estado("Buscando negocios en el mapa… <b>puede tardar hasta un minuto</b> si OpenStreetMap va cargado.", null);
   capa.clearLayers(); Object.keys(marcadores).forEach(k => delete marcadores[k]);
   try {
     let r = await fetch("/api/buscar?" + new URLSearchParams(params)).then(x => x.json());
     if (mia !== ronda) return;
+    if (r.acceso) { estado(""); mostrarEntrada("La sesión ha caducado. Vuelve a entrar para seguir."); return; }
     // Solo se reintenta OpenStreetMap: Google nunca se reintenta solo, para no gastar cupo.
     if (!r.ok && params.fuente !== "google" && /OpenStreetMap/.test(r.error || "")) {
       estado("OpenStreetMap va saturado. <b>Reintentando…</b>", null);
@@ -442,19 +552,25 @@ async function analizarWebs(mia) {
   const zona = busqueda.zona.nombre;
   const repintar = () => { if (!pendientePintar) pendientePintar = setTimeout(() => { pendientePintar = null; if (mia === ronda) pintar(); }, 400); };
   const texto = () => `<b>${negocios.length}</b> negocios en ${esc(zona)} · analizando webs <b>${hechas}/${total}</b>`;
-  if (!total) { estado(`<b>${negocios.length}</b> negocios en ${esc(zona)} · ninguno tiene web registrada`); return; }
+  if (!total) { analisisListo = true; pintar(); estado(`<b>${negocios.length}</b> negocios en ${esc(zona)} · ninguno tiene web registrada`); return; }
   estado(texto(), 0);
+  let sinSesion = false;
   const trabajador = async () => {
-    while (cola.length && mia === ronda) {
+    while (cola.length && mia === ronda && !sinSesion) {
       const n = cola.shift();
-      try { n.scan = await fetch("/api/escanear?url=" + encodeURIComponent(n.web)).then(x => x.json()); }
-      catch (_) { n.scan = { ok: false, estado: "caida", error: "No se pudo analizar la web." }; }
+      try {
+        const r = await fetch("/api/escanear?url=" + encodeURIComponent(n.web)).then(x => x.json());
+        if (r.acceso) { sinSesion = true; break; }
+        n.scan = r;
+      } catch (_) { n.scan = { ok: false, estado: "caida", error: "No se pudo analizar la web." }; }
       hechas++;
       if (mia === ronda) { estado(texto(), hechas / total); repintar(); }
     }
   };
   await Promise.all(Array.from({ length: 6 }, trabajador));
   if (mia !== ronda) return;
+  if (sinSesion) { clearTimeout(pendientePintar); mostrarEntrada("La sesión ha caducado. Vuelve a entrar para seguir."); return; }
+  analisisListo = true;
   clearTimeout(pendientePintar); pintar();
   estado(`<b>${negocios.length}</b> negocios en ${esc(zona)} · <b>${total}</b> webs analizadas · ordenados por oportunidad`);
 }
@@ -520,6 +636,14 @@ function irA(id) {
 document.addEventListener("click", async ev => {
   const ir = ev.target.closest("[data-ir]");
   if (ir) { mapa.closePopup(); irA(ir.dataset.ir); return; }
+  const t = ev.target.closest("[data-copiar-texto]");
+  if (t) {
+    const original = t.textContent;
+    try { await navigator.clipboard.writeText(t.dataset.copiarTexto); t.textContent = "Copiado"; }
+    catch (_) { t.textContent = "No se pudo copiar: ábrelo en la ficha"; }
+    setTimeout(() => { t.textContent = original; }, 1800);
+    return;
+  }
   const b = ev.target.closest("[data-copiar]");
   if (!b) return;
   const el = $(b.dataset.copiar);
@@ -559,8 +683,42 @@ function refrescarCupo() {
   return fetch("/api/buscar?estado=1").then(x => x.json()).then(r => pintarCupo(r.google)).catch(() => pintarCupo(null));
 }
 
+// ─────────────── acceso con contraseña
+function mostrarEntrada(texto, error) {
+  $("buscador").hidden = $("nota-fuente").hidden = $("mesa").hidden = $("salir").hidden = true;
+  $("entrada").hidden = false;
+  const nota = $("entrada-nota");
+  nota.textContent = texto || "Escribe la contraseña del equipo para usar el radar.";
+  nota.classList.toggle("error", !!error);
+  $("clave").value = "";
+  $("clave").focus();
+}
+function mostrarRadar() {
+  $("entrada").hidden = true;
+  $("buscador").hidden = $("nota-fuente").hidden = $("mesa").hidden = $("salir").hidden = false;
+  setTimeout(() => mapa.invalidateSize(), 0);
+}
+$("entrada").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const b = $("entrar"), nota = $("entrada-nota");
+  b.disabled = true; nota.textContent = "Comprobando…"; nota.classList.remove("error");
+  try {
+    const r = await fetch("/api/entrar", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ clave: $("clave").value }) }).then(x => x.json());
+    if (r.ok) { await arrancar(); }
+    else { nota.textContent = r.error || "No se pudo entrar."; nota.classList.add("error"); $("clave").select(); }
+  } catch (_) { nota.textContent = "No se pudo conectar. Vuelve a probar."; nota.classList.add("error"); }
+  b.disabled = false;
+});
+$("salir").addEventListener("click", async () => {
+  try { await fetch("/api/entrar?salir=1"); } catch (_) {}
+  location.reload();
+});
+
 // ─────────────── arranque
-fetch("/api/buscar?estado=1").then(x => x.json()).then(r => {
+const arrancar = () => fetch("/api/buscar?estado=1").then(x => x.json()).then(r => {
+  if (r.acceso) { mostrarEntrada(/configurar/.test(r.error || "") ? r.error : "", /configurar/.test(r.error || "")); return; }
+  mostrarRadar();
   sectores = r.sectores;
   $("sector").innerHTML = '<option value="">Elige un sector</option>' + sectores.map(s => `<option value="${esc(s.id)}">${esc(s.nombre)}</option>`).join("");
   if (pintarCupo(r.google)) $("fuente").value = "google";
@@ -572,6 +730,7 @@ fetch("/api/buscar?estado=1").then(x => x.json()).then(r => {
     if (ultima.fuente === "osm" || (ultima.fuente === "google" && r.fuentes.google)) $("fuente").value = ultima.fuente;
   }
 }).catch(() => { $("sector").innerHTML = '<option value="">No se pudo cargar</option>'; avisar("El radar no responde. Recarga la página en un momento.", true); });
+arrancar();
 pintarCifras();
 })();
 </script>

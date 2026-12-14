@@ -1,6 +1,10 @@
 <!doctype html>
 <html lang="es">
 <head>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',wait_for_update:500});try{if(localStorage.getItem('urca-cookies')==='si')gtag('consent','update',{ad_storage:'granted',ad_user_data:'granted',ad_personalization:'granted',analytics_storage:'granted'});}catch(e){}</script>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-5KC8MZ4X');</script>
+<!-- End Google Tag Manager -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Página no encontrada | URCA</title>
@@ -24,10 +28,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600&family=Instrument+Sans:wght@400;500;600&family=Geist+Mono:wght@500&display=swap">
-<link rel="stylesheet" href="/estilos.css?v=2026-11-26">
+<link rel="stylesheet" href="/estilos.css?v=2026-12-14">
 
 </head>
 <body>
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-5KC8MZ4X" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <a class="salto" href="#contenido">Saltar al contenido</a>
 <header class="cabecera">
   <div class="wrap">
@@ -44,7 +49,15 @@
     <p class="entradilla">Puede que el enlace esté mal o que la página se haya movido.</p>
     
   </div>
-</section><section class="seccion "><div class="wrap"><p><a class="btn btn-borde" href="/">Volver al inicio</a></p></div></section>
+</section><section class="seccion "><div class="wrap"><p>Quizá te sirva una de estas:</p>
+<ul class="enlaces-404">
+  <li><a href="/google-ads">Google Ads para pymes</a></li>
+  <li><a href="/meta-ads">Meta Ads: Facebook e Instagram</a></li>
+  <li><a href="/cuanto-cuesta-google-ads">Cuánto cuesta Google Ads</a></li>
+  <li><a href="/recursos">Recursos gratis: calculadora, checklist y glosario</a></li>
+  <li><a href="/contacto">Contacto</a></li>
+</ul>
+<p><a class="btn btn-borde" href="/">Volver al inicio</a></p></div></section>
 </main>
 <footer class="pie oscuro">
   <div class="wrap">
@@ -65,11 +78,51 @@
       <h2>URCA</h2>
       <ul><li><a href="/sobre-nosotros">Sobre nosotros</a></li><li><a href="/contacto">Contacto</a></li><li><a href="mailto:hola@urca.agency">hola@urca.agency</a></li></ul>
     </div>
-    <div class="legal"><span>© 2026 URCA. Tu inversión, a buen puerto.</span><a href="/aviso-legal">Aviso legal</a><a href="/privacidad">Privacidad</a></div>
+    <div class="legal"><span>© 2026 URCA. Tu inversión, a buen puerto.</span><a href="/aviso-legal">Aviso legal</a><a href="/privacidad">Privacidad</a><a href="/privacidad#cookies" data-abrir-cookies>Cookies</a></div>
   </div>
 </footer>
+<div class="aviso-cookies oscuro" id="aviso-cookies" role="dialog" aria-labelledby="aviso-cookies-tit" hidden>
+  <p id="aviso-cookies-tit"><b>¿Aceptas cookies de medición?</b> Usamos Google (Analytics y Ads) y el píxel de Meta para saber qué anuncios traen contactos. Solo se activan si aceptas. <a href="/privacidad#cookies">Más información</a></p>
+  <div class="aviso-cookies-botones"><button type="button" class="btn btn-borde btn-peq" data-cookies="no">Rechazar</button><button type="button" class="btn btn-borde btn-peq" data-cookies="si">Aceptar</button></div>
+</div>
+<script>
+(function () {
+  var CLAVE = 'urca-cookies', ID = '976037541966615', EVENTOS = [];
+  function leer() { try { return localStorage.getItem(CLAVE); } catch (e) { return null; } }
+  function guardar(v) { try { localStorage.setItem(CLAVE, v); } catch (e) {} }
+  function cargar() {
+    if (window.fbq) return;
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+    window.fbq('init', ID);
+    window.fbq('track', 'PageView');
+    EVENTOS.forEach(function (ev) { window.fbq.apply(null, ev); });
+  }
+  function consentir(si) {
+    if (typeof window.gtag !== 'function') return;
+    var x = si ? 'granted' : 'denied';
+    window.gtag('consent', 'update', { ad_storage: x, ad_user_data: x, ad_personalization: x, analytics_storage: x });
+  }
+  function borrar() {
+    var h = location.hostname, dominios = ['', h, '.' + h.replace(/^www\./, '')];
+    ['_fbp', '_fbc', '_ga', '_gcl_au', '_gcl_aw'].forEach(function (c) { dominios.forEach(function (d) { document.cookie = c + '=; Max-Age=0; path=/' + (d ? '; domain=' + d : ''); }); });
+  }
+  var aviso = document.getElementById('aviso-cookies');
+  aviso.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-cookies]'); if (!b) return;
+    var v = b.getAttribute('data-cookies'), antes = leer();
+    guardar(v); aviso.hidden = true;
+    consentir(v === 'si');
+    if (v === 'si') cargar();
+    else { borrar(); if (antes === 'si') location.reload(); }
+  });
+  document.querySelectorAll('[data-abrir-cookies]').forEach(function (a) {
+    a.addEventListener('click', function (ev) { ev.preventDefault(); aviso.hidden = false; aviso.querySelector('[data-cookies]').focus(); });
+  });
+  var v = leer();
+  if (v === 'si') cargar(); else if (v !== 'no') aviso.hidden = false;
+})();
+</script>
 
-
-<script src="/chat.js?v=2026-11-26" defer></script>
+<script src="/chat.js?v=2026-12-14" defer></script>
 </body>
 </html>

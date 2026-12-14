@@ -12,6 +12,7 @@
 
 const dns = require("dns").promises;
 const net = require("net");
+const { autorizado, sinAcceso } = require("./_acceso");
 
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
 const LIMITE_HTML = 1500000;
@@ -214,11 +215,12 @@ async function escanear(entrada) {
 }
 
 module.exports = async function handler(req, res) {
+  if (!autorizado(req)) return sinAcceso(res);
   const responder = (codigo, datos, cache) => {
     res.statusCode = codigo;
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.setHeader("X-Robots-Tag", "noindex");
-    res.setHeader("Cache-Control", cache ? "public, s-maxage=86400, stale-while-revalidate=604800" : "no-store");
+    res.setHeader("Cache-Control", cache ? "private, max-age=86400" : "no-store");
     res.end(JSON.stringify(datos));
   };
   if (req.method !== "GET") return responder(405, { ok: false, error: "Solo GET" });
