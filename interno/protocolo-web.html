@@ -127,7 +127,7 @@ details.como[open] summary::before { transform: rotate(90deg); }
     <div class="top">
       <a href="/" aria-label="URCA, inicio"><img src="/img/urca-lockup-sobre-oscuro.svg" alt="URCA" width="107" height="34"></a>
       <span class="top-dcha">
-        <a class="enlace-banda" href="/interno/radar-clientes">Radar</a>
+        <a class="enlace-banda" id="ir-radar" href="/interno/radar-clientes" hidden>Radar</a>
         <span class="sello">Uso interno · con contraseña</span>
         <button type="button" class="enlace-banda" id="salir" hidden>Salir</button>
       </span>
@@ -136,7 +136,7 @@ details.como[open] summary::before { transform: rotate(90deg); }
     <p class="entradilla" id="entradilla">Los 21 pasos para dejar la web de cada cliente legal, medida, verificada e indexada antes de lanzar anuncios. Marca cada paso al terminarlo: lo ve todo el equipo.</p>
 
     <form class="fila" id="entrada" hidden>
-      <div class="campo"><label for="clave">Contraseña del equipo (la del radar)</label><input id="clave" type="password" autocomplete="current-password" required></div>
+      <div class="campo"><label for="clave">Contraseña del equipo</label><input id="clave" type="password" autocomplete="current-password" required></div>
       <button class="btn btn-lima" id="entrar" type="submit">Entrar</button>
     </form>
 
@@ -379,7 +379,7 @@ details.como[open] summary::before { transform: rotate(90deg); }
   $("entrada").addEventListener("submit", async function (ev) {
     ev.preventDefault(); $("entrar").disabled = true;
     try {
-      var r = await fetch("/api/entrar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clave: $("clave").value }) }).then(function (x) { return x.json(); });
+      var r = await fetch("/api/entrar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clave: $("clave").value, para: "protocolo" }) }).then(function (x) { return x.json(); });
       if (r.ok) { $("clave").value = ""; arrancar(); } else { nota(r.error || "No se pudo entrar.", true); $("clave").select(); }
     } catch (e) { nota("No se pudo entrar. Prueba otra vez.", true); }
     $("entrar").disabled = false;
@@ -417,7 +417,8 @@ details.como[open] summary::before { transform: rotate(90deg); }
   async function arrancar() {
     ponerYo(yo());
     var r = {}; try { r = await fetch("/api/entrar", { cache: "no-store" }).then(function (x) { return x.json(); }); } catch (e) {}
-    if (!r.dentro) return mostrarEntrada(r.configurado === false ? "La zona interna está cerrada: falta la contraseña en Vercel." : "");
+    if (!r.nivel) return mostrarEntrada(r.configurado === false ? "La zona interna está cerrada: falta la contraseña en Vercel." : "");
+    $("ir-radar").hidden = r.nivel !== "admin";
     var m = location.hash.match(/cliente=([a-z0-9-]+)/);
     if (m) verCliente(m[1]); else verLista();
   }

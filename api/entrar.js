@@ -2,12 +2,13 @@
 //
 //   POST /api/entrar   {"clave": "…"}   → deja la cookie de sesión (30 días)
 //   GET  /api/entrar?salir=1             → cierra la sesión
-//   GET  /api/entrar                     → {"dentro": true|false}
+//   GET  /api/entrar                     → {"dentro": true|false, "nivel": "admin"|"equipo"|null}
+//   POST {"clave": "…", "para": "protocolo"} → también acepta la contraseña de equipo (PROTOCOLO_CLAVE)
 //
 // Como mucho 10 intentos fallidos por hora y dirección IP (contador en Upstash Redis,
 // el mismo del cupo de Google). Si el contador no responde, cada fallo espera un poco más.
 
-const { claveCorrecta, crearCookie, borrarCookie, configurado, autorizado } = require("./_acceso");
+const { nivelDeClave, crearCookie, borrarCookie, configurado, autorizado, nivel } = require("./_acceso");
 
 const REDIS_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || "";
 const REDIS_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || "";
@@ -51,7 +52,7 @@ module.exports = async function handler(req, res) {
 
   if (req.method === "GET") {
     if (q.get("salir")) return responder(200, { ok: true, dentro: false }, borrarCookie());
-    return responder(200, { ok: true, dentro: autorizado(req), configurado: configurado() });
+    return responder(200, { ok: true, dentro: autorizado(req), nivel: nivel(req), configurado: configurado() });
   }
   if (req.method !== "POST") return responder(405, { ok: false, error: "Método no permitido." });
   if (!configurado()) return responder(503, { ok: false, error: "El radar está cerrado: falta configurar la contraseña (RADAR_CLAVE en Vercel)." });
@@ -61,9 +62,12 @@ module.exports = async function handler(req, res) {
   try { fallos = Number(await redis("GET", clave)) || 0; } catch (_) {}
   if (fallos >= MAX_FALLOS_HORA) return responder(429, { ok: false, error: "Demasiados intentos. Espera una hora y vuelve a probar." });
 
-  let intento = "";
-  try { intento = String(JSON.parse(await leerCuerpo(req) || "{}").clave || ""); } catch (_) {}
-  if (claveCorrecta(intento)) return responder(200, { ok: true, dentro: true }, crearCookie());
+  let intento = "", para = "";
+  try { const c = JSON.parse(await leerCuerpo(req) || "{}"); intento = String(c.clave || ""); para = String(c.para || ""); } catch (_) {}
+  const n = nivelDeClave(intento);
+  // La contraseña de equipo solo abre el protocolo: en el radar no deja entrar (ni cuenta como fallo).
+  if (n === "equipo" && para !== "protocolo") return responder(403, { ok: false, error: "Esa contraseña solo da acceso al protocolo web." });
+  if (n) return responder(200, { ok: true, dentro: n === "admin", nivel: n }, crearCookie(n));
 
   try { const n = await redis("INCR", clave); if (Number(n) === 1) await redis("EXPIRE", clave, 3600); } catch (_) {}
   await espera(700 + Math.min(fallos, 10) * 150);

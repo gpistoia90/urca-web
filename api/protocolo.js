@@ -6,7 +6,8 @@
 //   POST /api/protocolo {accion: "paso", cliente, paso, hecho, quien, nota} → guarda un paso
 //   POST /api/protocolo {accion: "archivar", cliente, archivado}         → lo oculta o lo recupera
 //
-// Misma contraseña y sesión que el radar (api/_acceso.js, RADAR_CLAVE en Vercel).
+// Acceso (api/_acceso.js): la contraseña de admin (RADAR_CLAVE) o la de equipo (PROTOCOLO_CLAVE).
+// La de equipo solo abre esto, no el radar.
 // Los datos viven en el mismo Upstash Redis que el radar:
 //   protocolo:clientes      hash  slug → {"nombre", "creado", "archivado"}
 //   protocolo:c:<slug>      hash  p1…p21 → {"hecho", "quien", "fecha", "nota"}
@@ -62,7 +63,7 @@ module.exports = async function handler(req, res) {
     res.setHeader("X-Robots-Tag", "noindex");
     res.end(JSON.stringify(datos));
   };
-  if (!autorizado(req)) return sinAcceso(res);
+  if (!autorizado(req, "equipo")) return sinAcceso(res, "Hace falta la contraseña del equipo.");
 
   try {
     if (req.method === "GET") {
