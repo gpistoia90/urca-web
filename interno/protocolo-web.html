@@ -112,7 +112,7 @@ details.como[open] summary::before { transform: rotate(90deg); }
 .hecho-si b { color: var(--ink); }
 .nota { margin-top: 10px; }
 .nota label { display: block; font: 500 11px/1 var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
-.nota textarea { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; background: var(--ground); min-height: 40px; resize: vertical; }
+.nota textarea { overflow: hidden; width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; background: var(--ground); min-height: 40px; resize: vertical; }
 .guardado { font-size: 12.5px; color: var(--muted); margin-top: 4px; min-height: 1em; }
 .pie-cliente { margin-top: 34px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; color: var(--muted); font-size: 13.5px; }
 @media (max-width: 560px) {
@@ -322,8 +322,9 @@ details.como[open] summary::before { transform: rotate(90deg); }
     el.classList.toggle("hecho", !!d.hecho);
     el.querySelector(".check").setAttribute("aria-pressed", d.hecho ? "true" : "false");
     el.querySelector(".firma").textContent = d.hecho ? "Hecho" + (d.quien ? " por " + d.quien : "") + " · " + fecha(d.fecha) : (d.nota && d.fecha ? "Nota de " + (d.quien || "alguien") + " · " + fecha(d.fecha) : "");
-    var ta = el.querySelector("textarea"); if (ta && document.activeElement !== ta) ta.value = d.nota || "";
+    var ta = el.querySelector("textarea"); if (ta && document.activeElement !== ta) { ta.value = d.nota || ""; crecer(ta); }
   }
+  function crecer(ta) { ta.style.height = "auto"; ta.style.height = (ta.scrollHeight + 2) + "px"; }
   function pintarCliente() {
     $("pasos").innerHTML = BLOQUES.map(function (b) {
       return '<section class="bloque"><div class="bloque-cab"><h2>' + esc(b.titulo) + '</h2><span>' + esc(b.cuando) + '</span></div>' +
@@ -404,6 +405,7 @@ details.como[open] summary::before { transform: rotate(90deg); }
     var b = ev.target.closest(".check"); if (!b) return;
     var n = Number(b.dataset.paso); guardarPaso(n, { hecho: !(estado.pasos["p" + n] || {}).hecho });
   });
+  $("pasos").addEventListener("input", function (ev) { var ta = ev.target.closest("textarea"); if (ta) crecer(ta); });
   $("pasos").addEventListener("change", function (ev) {
     var ta = ev.target.closest("textarea"); if (!ta) return;
     var n = Number(ta.dataset.paso); if ((estado.pasos["p" + n] || {}).nota === ta.value) return;
