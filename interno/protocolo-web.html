@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Protocolo web por cliente · URCA interno</title>
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600&family=Instrument+Sans:wght@400;500;600&family=Geist+Mono:wght@500&display=swap">
+<style>
+/* Protocolo web por cliente · herramienta interna de URCA.
+   Banda oscura con el cliente y el progreso; debajo, los 21 pasos en 6 bloques, cada uno con su check
+   y un desplegable «Cómo se hace». Los checks se guardan en /api/protocolo y los ve todo el equipo. */
+:root {
+  --ground: #F4F6F2; --surface: #FFFFFF; --soft: #E3ECE5; --ink: #0E1411; --muted: #4A5A51; --line: #D5DDD7;
+  --accent: #4A7A12; --d-ground: #0B0F0D; --d-surface: #141B17; --d-ink: #EEF2EE; --d-muted: #A0B4A8; --d-line: #24332B;
+  --lime: #B8F25C; --on-lime: #0A140C; --ok-bg: #E2F0D6; --ok: #2F6B1E; --aviso: #8A5A00; --aviso-bg: #FBEFCF;
+  --display: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 400 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p { margin: 0; }
+a { color: var(--accent); text-underline-offset: 3px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+[hidden] { display: none !important; }
+.wrap { max-width: 920px; margin: 0 auto; padding-inline: max(16px, env(safe-area-inset-left, 0px)); }
+
+.banda { background: var(--d-ground); color: var(--d-ink); padding-block: 18px 24px; }
+.banda a { color: var(--lime); }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.top img { height: 34px; width: auto; display: block; }
+.top-dcha { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sello { font: 500 11.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--d-muted); border: 1px solid var(--d-line); border-radius: 999px; padding: 6px 10px; }
+.enlace-banda { font: 500 12px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--d-muted) !important; text-decoration: none; border: 1px solid var(--d-line); border-radius: 999px; padding: 6px 10px; background: none; cursor: pointer; }
+.enlace-banda:hover { color: var(--lime) !important; border-color: var(--lime); }
+.banda h1 { font: 600 clamp(26px, 3.6vw, 36px)/1.1 var(--display); letter-spacing: -.01em; margin-top: 18px; }
+.entradilla { color: var(--d-muted); max-width: 66ch; margin-top: 6px; }
+.campo { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.campo label { font: 500 11.5px/1 var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--d-muted); }
+.campo input, .campo select { background: var(--d-surface); border: 1px solid var(--d-line); color: var(--d-ink); border-radius: 10px; padding: 11px 12px; width: 100%; }
+.fila { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin-top: 18px; }
+.fila .campo { flex: 1 1 200px; }
+.btn { border: 1px solid transparent; border-radius: 10px; padding: 11px 18px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.btn-lima { background: var(--lime); color: var(--on-lime); }
+.btn-lima:disabled { opacity: .6; cursor: progress; }
+.btn-borde { background: transparent; border-color: var(--line); color: var(--ink); font-weight: 500; padding: 8px 14px; }
+.btn-borde:hover { border-color: var(--accent); }
+.nota-banda { margin-top: 10px; font-size: 13.5px; color: var(--d-muted); }
+.nota-banda.error { color: #FFB4A0; }
+
+.progreso { margin-top: 20px; }
+.progreso-txt { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 14px; color: var(--d-muted); }
+.progreso-txt b { color: var(--d-ink); }
+.barra { height: 10px; background: var(--d-surface); border: 1px solid var(--d-line); border-radius: 999px; overflow: hidden; margin-top: 8px; }
+.barra i { display: block; height: 100%; width: 0; background: var(--lime); transition: width .3s; }
+.siguiente { margin-top: 12px; font-size: 14.5px; }
+.siguiente a { font-weight: 600; }
+
+main { padding-block: 26px 60px; }
+.aviso { background: var(--aviso-bg); color: var(--aviso); border-radius: 12px; padding: 12px 14px; font-size: 14px; margin-bottom: 18px; }
+
+/* Lista de clientes */
+.clientes { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.tarjeta { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 8px; }
+.tarjeta:hover { border-color: var(--accent); }
+.tarjeta h3 { font: 600 18px/1.2 var(--display); }
+.tarjeta .mini { font-size: 13px; color: var(--muted); }
+.tarjeta .barra { background: var(--soft); border-color: var(--line); height: 8px; margin-top: 0; }
+.vacio { grid-column: 1 / -1; color: var(--muted); padding: 18px 0; }
+.titulo-lista { font: 600 22px/1.2 var(--display); margin-bottom: 14px; }
+.archivados { margin-top: 26px; }
+.archivados summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+
+/* Bloques y pasos */
+.bloque { margin-top: 30px; }
+.bloque:first-child { margin-top: 0; }
+.bloque-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 12px; }
+.bloque-cab h2 { font: 600 21px/1.2 var(--display); }
+.bloque-cab span { font: 500 12px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.paso { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; }
+.paso.hecho { background: #F7FBF2; border-color: #C9DDB4; }
+.check { width: 30px; height: 30px; margin-top: 2px; border-radius: 9px; border: 2px solid var(--line); background: var(--surface); cursor: pointer; display: grid; place-items: center; padding: 0; }
+.check:hover { border-color: var(--accent); }
+.check svg { width: 18px; height: 18px; opacity: 0; }
+.paso.hecho .check { background: var(--accent); border-color: var(--accent); }
+.paso.hecho .check svg { opacity: 1; }
+.paso h3 { font: 600 17px/1.3 var(--display); }
+.paso.hecho h3 { color: var(--ok); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.chip { font: 500 11.5px/1.35 var(--mono); letter-spacing: .04em; color: var(--muted); background: var(--soft); border-radius: 999px; padding: 6px 9px; }
+.firma { font-size: 13px; color: var(--ok); margin-top: 6px; }
+.cuerpo { grid-column: 2; }
+details.como { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; }
+details.como summary { cursor: pointer; font-weight: 600; color: var(--accent); list-style: none; display: inline-flex; gap: 6px; align-items: center; }
+details.como summary::-webkit-details-marker { display: none; }
+details.como summary::before { content: "▸"; transition: transform .2s; }
+details.como[open] summary::before { transform: rotate(90deg); }
+.como-txt { margin-top: 8px; font-size: 14.5px; }
+.como-txt ul, .como-txt ol { margin: 6px 0; padding-left: 20px; }
+.como-txt li { margin: 3px 0; }
+.como-txt p + p, .como-txt p + ul, .como-txt ul + p { margin-top: 6px; }
+.como-txt code { font: 500 12.5px var(--mono); background: var(--soft); padding: 1px 5px; border-radius: 5px; }
+.ojo { background: var(--aviso-bg); color: var(--aviso); border-radius: 10px; padding: 8px 10px; margin-top: 8px; font-size: 14px; }
+.hecho-si { margin-top: 8px; font-size: 14px; color: var(--muted); }
+.hecho-si b { color: var(--ink); }
+.nota { margin-top: 10px; }
+.nota label { display: block; font: 500 11px/1 var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+.nota textarea { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; background: var(--ground); min-height: 40px; resize: vertical; }
+.guardado { font-size: 12.5px; color: var(--muted); margin-top: 4px; min-height: 1em; }
+.pie-cliente { margin-top: 34px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; color: var(--muted); font-size: 13.5px; }
+@media (max-width: 560px) {
+  .paso { padding: 12px; gap: 4px 10px; }
+  .cuerpo { grid-column: 1 / -1; }
+}
+</style>
+</head>
+<body>
+<header class="banda">
+  <div class="wrap">
+    <div class="top">
+      <a href="/" aria-label="URCA, inicio"><img src="/img/urca-lockup-sobre-oscuro.svg" alt="URCA" width="107" height="34"></a>
+      <span class="top-dcha">
+        <a class="enlace-banda" href="/interno/radar-clientes">Radar</a>
+        <span class="sello">Uso interno · con contraseña</span>
+        <button type="button" class="enlace-banda" id="salir" hidden>Salir</button>
+      </span>
+    </div>
+    <h1 id="titulo">Protocolo web por cliente</h1>
+    <p class="entradilla" id="entradilla">Los 21 pasos para dejar la web de cada cliente legal, medida, verificada e indexada antes de lanzar anuncios. Marca cada paso al terminarlo: lo ve todo el equipo.</p>
+
+    <form class="fila" id="entrada" hidden>
+      <div class="campo"><label for="clave">Contraseña del equipo (la del radar)</label><input id="clave" type="password" autocomplete="current-password" required></div>
+      <button class="btn btn-lima" id="entrar" type="submit">Entrar</button>
+    </form>
+
+    <div id="barra-lista" hidden>
+      <form class="fila" id="form-nuevo">
+        <div class="campo"><label for="nuevo">Cliente nuevo</label><input id="nuevo" type="text" maxlength="80" placeholder="Nombre del negocio" required></div>
+        <div class="campo" style="flex:0 1 200px"><label for="yo">Quién eres</label><select id="yo"><option value="">Elige…</option><option>Gonza P.</option><option>Gonza F.</option></select></div>
+        <button class="btn btn-lima" type="submit">Empezar protocolo</button>
+      </form>
+    </div>
+
+    <div id="barra-cliente" hidden>
+      <div class="progreso">
+        <div class="progreso-txt"><span><b id="n-hechos">0</b> de 21 pasos hechos</span><span id="fase"></span></div>
+        <div class="barra"><i id="barra"></i></div>
+        <p class="siguiente" id="siguiente"></p>
+      </div>
+      <div class="fila">
+        <button type="button" class="enlace-banda" id="volver">← Todos los clientes</button>
+        <div class="campo" style="flex:0 1 200px"><label for="yo2">Quién eres</label><select id="yo2"><option value="">Elige…</option><option>Gonza P.</option><option>Gonza F.</option></select></div>
+      </div>
+    </div>
+    <p class="nota-banda" id="nota" role="status"></p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="vista-lista" hidden>
+    <h2 class="titulo-lista">Clientes</h2>
+    <div class="clientes" id="clientes"></div>
+    <details class="archivados" id="caja-archivados" hidden><summary>Archivados</summary><div class="clientes" id="archivados" style="margin-top:12px"></div></details>
+  </section>
+  <section id="vista-cliente" hidden>
+    <div id="pasos"></div>
+    <div class="pie-cliente">
+      <span id="creado"></span>
+      <button type="button" class="btn btn-borde" id="archivar">Archivar cliente</button>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  // ----- Los 21 pasos (copia del protocolo de Obsidian: «Protocolo de web y medición para clientes (URCA)») -----
+  var BLOQUES = [
+    { id: "A", titulo: "A · Arranque", cuando: "Día 1 · reunión de arranque" },
+    { id: "B", titulo: "B · Revisión y legal", cuando: "Días 2–3" },
+    { id: "C", titulo: "C · Meta", cuando: "Días 3–5" },
+    { id: "D", titulo: "D · Google", cuando: "Días 3–5" },
+    { id: "E", titulo: "E · Formularios y publicación", cuando: "Días 5–6" },
+    { id: "F", titulo: "F · Después del lanzamiento", cuando: "Días 7–15, semanas 3–4 y cada mes" }
+  ];
+  var PASOS = [
+    { n: 1, b: "A", t: "Saber dónde está cada cosa", quien: "Claude pregunta · cliente responde",
+      como: "<p>En la reunión de arranque, pregunta y apunta:</p><ul><li><b>Dominio y DNS:</b> dónde se compró el dominio (Porkbun, GoDaddy, IONOS, Dinahosting…).</li><li><b>Web:</b> dónde está hecha y alojada (Vercel, WordPress, Wix, Shopify…).</li><li><b>Correo:</b> qué usa (Zoho, Google Workspace, Outlook…).</li></ul><p>Si el cliente no lo sabe, mira la factura del dominio o escribe el dominio en <a href=\"https://lookup.icann.org/es\" target=\"_blank\" rel=\"noopener\">lookup.icann.org</a>: sale el registrador.</p>",
+      hecho: "las tres respuestas están apuntadas aquí abajo.", campo: "Dominio · web · correo" },
+    { n: 2, b: "A", t: "Pedir accesos", quien: "Cliente da acceso · Gonza acepta",
+      como: "<p>Todo <b>a nombre del cliente</b>; URCA entra como administrador o socio:</p><ul><li><b>Hosting</b> de la web.</li><li><b>DNS</b>, o quedar en que el cliente esté delante cuando haya que añadir un registro.</li><li><b>Meta Business</b> (Configuración del negocio → Socios).</li><li><b>Google Ads</b>, <b>Analytics</b> y <b>Tag Manager</b>.</li><li><b>Search Console</b>.</li><li><b>Google Business Profile</b> (la ficha de Google Maps).</li></ul><p>Si falta alguna cuenta, se crea a nombre del cliente. En cuentas nuevas, fecha de nacimiento 1/1/1990. Las contraseñas y los códigos los pone el cliente o Gonza: nunca por chat.</p>",
+      hecho: "URCA entra en todas las cuentas.", campo: "Accesos que faltan" },
+    { n: 3, b: "A", t: "Apuntar los registros del correo", quien: "Claude",
+      como: "<p>Copia los registros <code>MX</code>, <code>SPF</code>, <code>DKIM</code> y <code>DMARC</code> del dominio (en el panel del DNS, o pídeselo a Claude, que los lee desde fuera).</p><div class=\"ojo\"><b>No se tocan nunca.</b> Si se rompen, el cliente deja de recibir correos. Al añadir registros nuevos (Search Console, Meta), solo se <b>añade</b>; no se edita ni se borra nada.</div>",
+      hecho: "están copiados en la nota.", campo: "Registros del correo" },
+
+    { n: 4, b: "B", t: "Revisión técnica (30 minutos)", quien: "Claude",
+      como: "<ul><li><b>Hosting y plan:</b> que el plan <b>permita uso comercial</b>. El gratuito de Vercel (Hobby) no lo permite.</li><li><b>HTTPS:</b> entrar por <code>http://</code> y por la dirección sin «www»; debe llevar solo a <code>https://www…</code> y el certificado se renueva solo.</li><li><b>Velocidad:</b> que responda en menos de 1 s y pese poco; fotos comprimidas (<a href=\"https://pagespeed.web.dev/\" target=\"_blank\" rel=\"noopener\">PageSpeed</a>).</li><li><b>Cabeceras de seguridad:</b> <code>nosniff</code>, <code>SAMEORIGIN</code>, <code>Referrer-Policy</code> y <code>Permissions-Policy</code>.</li><li><b>Móvil:</b> verla a 375 px de ancho; nada se sale y los botones se pulsan bien.</li></ul><p>En webs de terceros (WordPress, Wix) lo que falla se apunta como recomendación; no se fuerza.</p>",
+      hecho: "todo en verde, o lo que falla está apuntado.", campo: "Qué falla" },
+    { n: 5, b: "B", t: "Decidir qué se arregla", quien: "Gonza",
+      como: "<p>Con la revisión del paso 4 delante, decide qué se arregla ahora, qué más tarde y si algo tiene coste (por ejemplo, pasar a un hosting comercial). <b>Si cuesta dinero, se avisa antes y se espera el OK.</b></p>",
+      hecho: "la decisión está anotada.", campo: "Decisión" },
+    { n: 6, b: "B", t: "Parte legal", quien: "Cliente da sus datos · Claude lo monta",
+      como: "<ul><li><b>Aviso legal:</b> nombre o empresa, NIF o NIE, domicilio y correo real.</li><li><b>Privacidad:</b> qué se mide (Google, píxel de Meta), con qué cookies y cuánto tiempo.</li><li><b>Aviso de cookies:</b> «Aceptar» y «Rechazar» igual de visibles, y un enlace «Cookies» en el pie para cambiar de opinión.</li><li><b>Casilla de privacidad</b> en cada formulario.</li></ul>",
+      hecho: "las cuatro cosas se ven en la web.", campo: "" },
+
+    { n: 7, b: "C", t: "Píxel de Meta con permiso", quien: "Cliente o Gonza crea el píxel · Claude lo instala",
+      como: "<ol><li>En el Meta Business <b>del cliente</b>: Administrador de eventos → Conectar orígenes de datos → Web → crear el píxel. Copiar su número (identificador).</li><li>Instalarlo <b>dentro del aviso de cookies</b>: no carga hasta que la persona pulsa «Aceptar».</li><li><b>PageView</b> en todas las páginas y <b>Lead</b> en la página de gracias del formulario.</li></ol>",
+      hecho: "antes de aceptar no carga nada; después, sí.", campo: "Número del píxel" },
+    { n: 8, b: "C", t: "Comprobar que Meta recibe los datos", quien: "Claude · con la sesión de Meta abierta",
+      como: "<ol><li>Administrador de eventos → el píxel → pestaña <b>«Probar eventos»</b>.</li><li>Escribir la web y pulsar «Abrir sitio web». En la web, pulsar «Aceptar» en las cookies.</li><li>Ver llegar el <b>PageView</b>. Enviar un formulario de prueba y ver llegar el <b>Lead</b>.</li></ol><div class=\"ojo\">Las extensiones de Chrome (Meta Pixel Validator y similares) dicen «No pixel found» cuando el píxel espera al permiso. <b>No es un fallo.</b> Lo que vale es lo que dice Meta.</div>",
+      hecho: "PageView y Lead aparecen en Meta.", campo: "" },
+    { n: 9, b: "C", t: "Verificar el dominio en Meta", quien: "Gonza o cliente inicia sesión · Claude lo hace",
+      como: "<p>Meta Business → Configuración → Seguridad de la marca → <b>Dominios</b> → Agregar → «Crear un dominio».</p><ul><li>Si controlamos el código de la web: elegir <b>metaetiqueta</b>, ponerla en la web, publicar y pulsar «Verificar dominio». Meta lo verifica al momento. <b>La etiqueta no se quita nunca.</b></li><li>Si no: elegir registro <b>TXT</b> y añadirlo en el DNS (solo añadir, sin tocar los registros del correo).</li></ul>",
+      hecho: "el dominio sale «Verificado» en Meta.", campo: "" },
+
+    { n: 10, b: "D", t: "Google Tag Manager con permiso", quien: "Claude",
+      como: "<ol><li>En <a href=\"https://tagmanager.google.com\" target=\"_blank\" rel=\"noopener\">tagmanager.google.com</a>, con la cuenta del cliente: crear cuenta y contenedor «Web». Copiar el código <code>GTM-…</code>.</li><li>Poner el código de Tag Manager en todas las páginas.</li><li><b>Modo de consentimiento v2</b>: por defecto <code>ad_storage</code>, <code>analytics_storage</code>, <code>ad_user_data</code> y <code>ad_personalization</code> en «denegado»; al pulsar «Aceptar», «concedido».</li><li>Al pulsar «Rechazar» se borran las cookies de medición (<code>_fbp</code>, <code>_fbc</code>, <code>_ga</code>, <code>_gcl_*</code>).</li></ol><p>Desde aquí cuelgan Analytics y la conversión de Google Ads (pasos 11 y 12).</p>",
+      hecho: "Tag Manager carga en todas las páginas y con «Rechazar» no queda ninguna cookie de medición.", campo: "Código GTM" },
+    { n: 11, b: "D", t: "Google Analytics 4", quien: "Cliente o Gonza crea la cuenta · Claude la configura",
+      como: "<ol><li>En <a href=\"https://analytics.google.com\" target=\"_blank\" rel=\"noopener\">analytics.google.com</a> → Administrar → Crear → <b>Propiedad</b> a nombre del negocio, zona horaria de Madrid y euros.</li><li>Crear un <b>flujo de datos web</b> con el dominio. Copiar el ID <code>G-…</code>.</li><li>En Tag Manager: etiqueta <b>«Etiqueta de Google»</b> con ese <code>G-…</code>, en todas las páginas.</li><li>Evento <b><code>generate_lead</code></b> en la página de gracias del formulario. En Analytics → Administrar → <b>Eventos clave</b>, marcarlo como evento clave.</li><li>Administrar → Recopilación de datos → <b>Retención de datos: 14 meses</b> (viene en 2).</li><li>Administrar → Flujos de datos → Configurar etiqueta → <b>Definir tráfico interno</b> con la IP de la oficina del cliente (si tiene).</li><li>Administrar → <b>Vinculaciones de productos</b>: vincular <b>Google Ads</b> y <b>Search Console</b> (cuando esté hecho el paso 13).</li></ol>",
+      hecho: "Analytics recibe visitas y el evento clave del formulario.", campo: "ID de Analytics (G-…)" },
+    { n: 12, b: "D", t: "Conversión en Google Ads", quien: "Gonza da acceso · Claude la monta",
+      como: "<ol><li>Google Ads → Objetivos → <b>Conversiones</b> → Resumen → «Crear acción de conversión» → <b>Sitio web</b> → configuración manual. Categoría «Enviar formulario de clientes potenciales», valor opcional y recuento «Una».</li><li>Copiar el <b>ID de conversión</b> (<code>AW-…</code>) y la <b>etiqueta de conversión</b>.</li><li>En Tag Manager: etiqueta «Seguimiento de conversiones de Google Ads» en la página de gracias, y etiqueta <b>«Vinculador de conversiones»</b> en todas las páginas.</li><li>Que esa acción sea la <b>principal</b> (la que optimizan las campañas). Si también se importa el evento de Analytics, dejar el importado como <b>secundario</b> para no contar dos veces.</li><li>Si el cliente recibe muchas llamadas: crear también la conversión de <b>llamadas</b> desde los anuncios.</li></ol>",
+      hecho: "la acción aparece en Google Ads como principal y la etiqueta se activa en la página de gracias.", campo: "ID y etiqueta de conversión" },
+    { n: 13, b: "D", t: "Google Search Console", quien: "Gonza o cliente inicia sesión · Claude lo hace",
+      como: "<ol><li>En <a href=\"https://search.google.com/search-console\" target=\"_blank\" rel=\"noopener\">Search Console</a>, añadir propiedad de <b>dominio</b> (no «prefijo de URL»). Cubre «www», sin «www», http y https.</li><li>Verificarla con el registro <b>TXT</b> que da Google, añadido en el DNS (solo añadir, sin tocar los registros del correo). Puede tardar unos minutos.</li><li>Ajustes → <b>Usuarios y permisos</b>: dar acceso a URCA.</li><li>Vincularla con Analytics (paso 11). El sitemap se envía al publicar (paso 17).</li></ol>",
+      hecho: "el dominio sale verificado en Search Console.", campo: "" },
+    { n: 14, b: "D", t: "Google Business Profile (ficha de Google Maps)", quien: "Cliente verifica · Claude la completa",
+      como: "<ol><li>En <a href=\"https://business.google.com\" target=\"_blank\" rel=\"noopener\">business.google.com</a>: reclamar o crear la ficha <b>a nombre del cliente</b> y verificarla (vídeo, llamada o carta; lo hace el cliente).</li><li>Dar acceso a URCA como administrador.</li><li>Completar: categoría principal y secundarias, zona de servicio, horario, teléfono, servicios, fotos reales y descripción sin inventar nada.</li><li>Enlace a la web con seguimiento: <code>?utm_source=google&amp;utm_medium=organic&amp;utm_campaign=ficha-google</code>, para verlo separado en Analytics.</li><li>Vincular la ficha con Google Ads (Recursos → Ubicaciones) para que los anuncios muestren la dirección.</li></ol>",
+      hecho: "la ficha está verificada, completa y enlazada con la web.", campo: "Estado de la ficha" },
+    { n: 15, b: "D", t: "Comprobar que Google recibe los datos", quien: "Claude",
+      como: "<ol><li>Abrir <a href=\"https://tagassistant.google.com\" target=\"_blank\" rel=\"noopener\">Tag Assistant</a>, escribir la web y conectar.</li><li><b>Antes de aceptar</b> las cookies: las etiquetas aparecen con el permiso denegado.</li><li><b>Después de aceptar</b>: se activan la etiqueta de Google y el vinculador de conversiones.</li><li>Enviar un formulario de prueba: se activan <code>generate_lead</code> y la conversión de Google Ads.</li><li>En Analytics → Informes → <b>Tiempo real</b>: aparece la visita y el evento.</li><li>En Google Ads, el estado de la conversión pasa a «Registrando conversiones» (puede tardar hasta un día).</li></ol>",
+      hecho: "Analytics y Google Ads registran la prueba.", campo: "" },
+
+    { n: 16, b: "E", t: "Probar formularios y avisos", quien: "Claude envía la prueba · cliente confirma",
+      como: "<ul><li>Envío de prueba desde el móvil: tiene que llegar al correo del cliente. Con FormSubmit, la primera vez hay que <b>confirmar el correo</b> desde el mensaje que llega.</li><li>Si el cliente tiene «Filtro y aviso»: comprobar que llegan al momento la etiqueta «bueno» o «curioso» y el mensaje de confirmación al contacto.</li></ul>",
+      hecho: "el cliente ha recibido la prueba.", campo: "" },
+    { n: 17, b: "E", t: "Publicar y comprobar en vivo", quien: "Claude prepara · Gonza da el OK",
+      como: "<ol><li>Copia de seguridad antes del cambio.</li><li>Comparar con lo que está en vivo: solo cambia lo previsto (que no se pise el trabajo de otra sesión).</li><li><b>Gonza da el OK</b> y se publica.</li><li>Comprobar en la web real: páginas, aviso de cookies, píxel y formulario.</li><li>Que sea indexable: sin <code>noindex</code> en páginas públicas, <code>robots.txt</code> abierto y <code>sitemap.xml</code> con las páginas que importan. <b>Enviar el sitemap</b> en Search Console (si sale «No se ha podido obtener», mirarlo en 1–2 días).</li><li>Anotarlo en la ficha del cliente.</li></ol><p><b>A partir de aquí se pueden lanzar las campañas.</b></p>",
+      hecho: "todo funciona en vivo.", campo: "Fecha de publicación" },
+
+    { n: 18, b: "F", t: "Revisar la indexación (días 7–15)", quien: "Claude · con Search Console abierto",
+      como: "<p>Search Console → <b>Indexación de páginas</b>:</p><ul><li><b>Normales, no se tocan:</b> «Página con redirección», «Excluida por noindex» (internas, gracias, imanes) y «Bloqueada por robots.txt» (zonas internas).</li><li><b>A arreglar:</b> «Descubierta: actualmente sin indexar» o «Rastreada: sin indexar» en páginas importantes → buscar la URL arriba (lupa), y pulsar <b>«Solicitar indexación»</b>.</li></ul>",
+      hecho: "las páginas importantes están indexadas o en cola.", campo: "Páginas pedidas" },
+    { n: 19, b: "F", t: "Mirar las búsquedas reales (semanas 3–4)", quien: "Claude",
+      como: "<p>Search Console → Rendimiento → <b>Consultas</b> (últimos 28 días): por qué búsquedas sale la web, cuántas impresiones y en qué posición. Ejemplo de URCA: «agencia google ads barcelona», unas 420 impresiones al mes en posición ~90.</p>",
+      hecho: "está claro qué página asoma y por qué búsqueda.", campo: "Búsqueda principal" },
+    { n: 20, b: "F", t: "Reforzar la página local", quien: "Claude escribe · Gonza da el OK",
+      como: "<ul><li>Título con la búsqueda al principio.</li><li>Cómo busca la gente: barrio, «cerca de mí», urgencia y precio.</li><li>Zonas donde trabaja el cliente.</li><li>Cómo empieza a trabajar con sus clientes.</li><li>6–8 preguntas frecuentes.</li><li>Enlaces desde las páginas de servicio.</li><li>Ficha de <b>Google Business Profile</b> completa y enlazada.</li></ul><p>No inventar datos, casos ni cifras. De «tú», sin rayas largas ni palabras de IA. Después, pedir la indexación (paso 18).</p>",
+      hecho: "publicada y con la indexación pedida.", campo: "" },
+    { n: 21, b: "F", t: "Revisión mensual (dentro del informe)", quien: "Claude",
+      como: "<ul><li><b>Search Console:</b> páginas indexadas, nuevas «sin indexar», búsquedas que suben y posición de la página local.</li><li><b>Meta:</b> que siguen llegando PageView y Lead. Si caen a cero, algo se ha roto.</li><li><b>Analytics y Google Ads:</b> que siguen llegando visitas, el evento clave y las conversiones.</li><li><b>Ficha de Google:</b> reseñas nuevas contestadas y datos al día.</li><li><b>Web:</b> certificado, aviso de cookies y formulario funcionando.</li></ul><p>Este paso se marca cada mes: apunta en la nota el último mes revisado.</p>",
+      hecho: "va resumido en el informe mensual del cliente.", campo: "Último mes revisado" }
+  ];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var estado = { cliente: null, pasos: {} };
+  var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+  function nota(texto, error) { var n = $("nota"); n.textContent = texto || ""; n.classList.toggle("error", !!error); }
+  function yo() { try { return localStorage.getItem("urca-quien") || ""; } catch (e) { return ""; } }
+  function ponerYo(v) { try { localStorage.setItem("urca-quien", v); } catch (e) {} $("yo").value = v; $("yo2").value = v; }
+  function fecha(iso) { if (!iso) return ""; var d = new Date(iso); return d.toLocaleDateString("es-ES", { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }); }
+
+  async function api(metodo, cuerpo, query) {
+    var r = await fetch("/api/protocolo" + (query || ""), metodo === "GET" ? { cache: "no-store" } :
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
+    var j = {}; try { j = await r.json(); } catch (e) {}
+    if (r.status === 401) { mostrarEntrada(j.error); throw new Error("sin acceso"); }
+    if (!r.ok || !j.ok) throw new Error(j.error || "No se pudo completar.");
+    return j;
+  }
+
+  function mostrarEntrada(msg) {
+    ["barra-lista", "barra-cliente", "vista-lista", "vista-cliente", "salir"].forEach(function (id) { $(id).hidden = true; });
+    $("entrada").hidden = false; nota(msg || "Escribe la contraseña del equipo para entrar.", !!msg); $("clave").focus();
+  }
+
+  // ----- Lista de clientes -----
+  function tarjeta(c) {
+    var pct = Math.round(c.hechos / PASOS.length * 100);
+    return '<button type="button" class="tarjeta" data-slug="' + esc(c.slug) + '"><h3>' + esc(c.nombre) + '</h3>' +
+      '<span class="mini">' + c.hechos + ' de 21 pasos · empezado el ' + esc(new Date(c.creado).toLocaleDateString("es-ES")) + '</span>' +
+      '<span class="barra"><i style="width:' + pct + '%"></i></span></button>';
+  }
+  async function verLista() {
+    estado.cliente = null; history.replaceState(null, "", location.pathname);
+    $("titulo").textContent = "Protocolo web por cliente";
+    $("entradilla").hidden = false; $("barra-cliente").hidden = true; $("vista-cliente").hidden = true;
+    $("barra-lista").hidden = false; $("vista-lista").hidden = false; $("salir").hidden = false; $("entrada").hidden = true;
+    nota("Cargando clientes…");
+    try {
+      var j = await api("GET");
+      var activos = j.clientes.filter(function (c) { return !c.archivado; }), arch = j.clientes.filter(function (c) { return c.archivado; });
+      $("clientes").innerHTML = activos.length ? activos.map(tarjeta).join("") : '<p class="vacio">Todavía no hay clientes. Escribe el nombre arriba y pulsa «Empezar protocolo».</p>';
+      $("archivados").innerHTML = arch.map(tarjeta).join(""); $("caja-archivados").hidden = !arch.length;
+      nota("");
+    } catch (e) { if (e.message !== "sin acceso") nota(e.message, true); }
+  }
+
+  // ----- Un cliente -----
+  function siguientePaso() { for (var i = 0; i < PASOS.length; i++) if (!(estado.pasos["p" + PASOS[i].n] || {}).hecho) return PASOS[i]; return null; }
+  function pintarProgreso() {
+    var hechos = PASOS.filter(function (p) { return (estado.pasos["p" + p.n] || {}).hecho; }).length;
+    $("n-hechos").textContent = hechos; $("barra").style.width = Math.round(hechos / PASOS.length * 100) + "%";
+    var s = siguientePaso();
+    $("siguiente").innerHTML = s ? 'Siguiente: <a href="#p' + s.n + '">Paso ' + s.n + ' · ' + esc(s.t) + '</a>' : "<b>Protocolo completo.</b> Solo queda la revisión de cada mes.";
+    var lanzar = PASOS.slice(0, 17).every(function (p) { return (estado.pasos["p" + p.n] || {}).hecho; });
+    $("fase").textContent = lanzar ? "Listo para lanzar campañas" : "Aún no lanzar campañas (faltan pasos 1–17)";
+  }
+  function pintarPaso(p) {
+    var d = estado.pasos["p" + p.n] || {}, el = $("p" + p.n);
+    el.classList.toggle("hecho", !!d.hecho);
+    el.querySelector(".check").setAttribute("aria-pressed", d.hecho ? "true" : "false");
+    el.querySelector(".firma").textContent = d.hecho ? "Hecho" + (d.quien ? " por " + d.quien : "") + " · " + fecha(d.fecha) : (d.nota && d.fecha ? "Nota de " + (d.quien || "alguien") + " · " + fecha(d.fecha) : "");
+    var ta = el.querySelector("textarea"); if (ta && document.activeElement !== ta) ta.value = d.nota || "";
+  }
+  function pintarCliente() {
+    $("pasos").innerHTML = BLOQUES.map(function (b) {
+      return '<section class="bloque"><div class="bloque-cab"><h2>' + esc(b.titulo) + '</h2><span>' + esc(b.cuando) + '</span></div>' +
+        PASOS.filter(function (p) { return p.b === b.id; }).map(function (p) {
+          return '<article class="paso" id="p' + p.n + '">' +
+            '<button type="button" class="check" data-paso="' + p.n + '" aria-pressed="false" aria-label="Marcar el paso ' + p.n + ' como hecho">' + CHECK + '</button>' +
+            '<div><h3>Paso ' + p.n + ' · ' + esc(p.t) + '</h3><div class="chips"><span class="chip">' + esc(p.quien) + '</span></div><p class="firma"></p></div>' +
+            '<div class="cuerpo"><details class="como"><summary>Cómo se hace</summary><div class="como-txt">' + p.como +
+            '<p class="hecho-si"><b>Está hecho si</b> ' + esc(p.hecho) + '</p></div></details>' +
+            '<div class="nota"><label for="t' + p.n + '">' + esc(p.campo || "Nota") + '</label><textarea id="t' + p.n + '" rows="1" maxlength="600" data-paso="' + p.n + '" placeholder="Opcional"></textarea><p class="guardado" id="g' + p.n + '"></p></div></div>' +
+            '</article>';
+        }).join("") + '</section>';
+    }).join("");
+    PASOS.forEach(pintarPaso); pintarProgreso();
+  }
+  async function verCliente(slug) {
+    $("barra-lista").hidden = true; $("vista-lista").hidden = true; $("entradilla").hidden = true; $("entrada").hidden = true;
+    nota("Cargando…");
+    try {
+      var j = await api("GET", null, "?cliente=" + encodeURIComponent(slug));
+      estado.cliente = j.cliente; estado.pasos = j.pasos || {};
+      history.replaceState(null, "", "#cliente=" + slug);
+      $("titulo").textContent = j.cliente.nombre;
+      $("creado").textContent = "Empezado el " + new Date(j.cliente.creado).toLocaleDateString("es-ES") + (j.cliente.quien ? " por " + j.cliente.quien : "") + ".";
+      $("archivar").textContent = j.cliente.archivado ? "Recuperar cliente" : "Archivar cliente";
+      $("barra-cliente").hidden = false; $("vista-cliente").hidden = false; $("salir").hidden = false;
+      pintarCliente(); nota("");
+    } catch (e) { if (e.message !== "sin acceso") { nota(e.message, true); verLista(); } }
+  }
+  async function refrescar() {
+    if (!estado.cliente || document.hidden) return;
+    try { var j = await api("GET", null, "?cliente=" + encodeURIComponent(estado.cliente.slug)); estado.pasos = j.pasos || {}; PASOS.forEach(pintarPaso); pintarProgreso(); } catch (e) {}
+  }
+  async function guardarPaso(n, cambios) {
+    if (!yo()) { nota("Elige arriba quién eres antes de marcar.", true); $("yo2").focus(); return false; }
+    var antes = estado.pasos["p" + n] || {};
+    var datos = { hecho: "hecho" in cambios ? cambios.hecho : !!antes.hecho, nota: "nota" in cambios ? cambios.nota : (antes.nota || "") };
+    estado.pasos["p" + n] = Object.assign({}, antes, datos, { quien: yo(), fecha: new Date().toISOString() });
+    pintarPaso(PASOS[n - 1]); pintarProgreso();
+    try {
+      var j = await api("POST", { accion: "paso", cliente: estado.cliente.slug, paso: "p" + n, hecho: datos.hecho, nota: datos.nota, quien: yo() });
+      estado.pasos["p" + n] = j.datos; pintarPaso(PASOS[n - 1]); $("g" + n).textContent = "Guardado"; setTimeout(function () { $("g" + n).textContent = ""; }, 1500);
+      return true;
+    } catch (e) {
+      estado.pasos["p" + n] = antes; pintarPaso(PASOS[n - 1]); pintarProgreso();
+      if (e.message !== "sin acceso") nota("No se ha guardado: " + e.message, true);
+      return false;
+    }
+  }
+
+  // ----- Eventos -----
+  $("entrada").addEventListener("submit", async function (ev) {
+    ev.preventDefault(); $("entrar").disabled = true;
+    try {
+      var r = await fetch("/api/entrar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clave: $("clave").value }) }).then(function (x) { return x.json(); });
+      if (r.ok) { $("clave").value = ""; arrancar(); } else { nota(r.error || "No se pudo entrar.", true); $("clave").select(); }
+    } catch (e) { nota("No se pudo entrar. Prueba otra vez.", true); }
+    $("entrar").disabled = false;
+  });
+  $("salir").addEventListener("click", async function () { try { await fetch("/api/entrar?salir=1"); } catch (e) {} mostrarEntrada(); });
+  $("yo").addEventListener("change", function () { ponerYo(this.value); });
+  $("yo2").addEventListener("change", function () { ponerYo(this.value); nota(""); });
+  $("form-nuevo").addEventListener("submit", async function (ev) {
+    ev.preventDefault();
+    if (!yo()) { nota("Elige quién eres antes de empezar.", true); $("yo").focus(); return; }
+    try { var j = await api("POST", { accion: "crear", nombre: $("nuevo").value, quien: yo() }); $("nuevo").value = ""; verCliente(j.cliente.slug); }
+    catch (e) { if (e.message !== "sin acceso") nota(e.message, true); }
+  });
+  $("clientes").addEventListener("click", function (ev) { var t = ev.target.closest(".tarjeta"); if (t) verCliente(t.dataset.slug); });
+  $("archivados").addEventListener("click", function (ev) { var t = ev.target.closest(".tarjeta"); if (t) verCliente(t.dataset.slug); });
+  $("volver").addEventListener("click", verLista);
+  $("archivar").addEventListener("click", async function () {
+    var c = estado.cliente; if (!c) return;
+    if (!c.archivado && !confirm("¿Archivar " + c.nombre + "? No se borra nada: se puede recuperar desde «Archivados».")) return;
+    try { await api("POST", { accion: "archivar", cliente: c.slug, archivado: !c.archivado }); verLista(); } catch (e) { if (e.message !== "sin acceso") nota(e.message, true); }
+  });
+  $("pasos").addEventListener("click", function (ev) {
+    var b = ev.target.closest(".check"); if (!b) return;
+    var n = Number(b.dataset.paso); guardarPaso(n, { hecho: !(estado.pasos["p" + n] || {}).hecho });
+  });
+  $("pasos").addEventListener("change", function (ev) {
+    var ta = ev.target.closest("textarea"); if (!ta) return;
+    var n = Number(ta.dataset.paso); if ((estado.pasos["p" + n] || {}).nota === ta.value) return;
+    guardarPaso(n, { nota: ta.value });
+  });
+  document.addEventListener("visibilitychange", refrescar);
+  setInterval(refrescar, 30000);
+
+  async function arrancar() {
+    ponerYo(yo());
+    var r = {}; try { r = await fetch("/api/entrar", { cache: "no-store" }).then(function (x) { return x.json(); }); } catch (e) {}
+    if (!r.dentro) return mostrarEntrada(r.configurado === false ? "La zona interna está cerrada: falta la contraseña en Vercel." : "");
+    var m = location.hash.match(/cliente=([a-z0-9-]+)/);
+    if (m) verCliente(m[1]); else verLista();
+  }
+  arrancar();
+})();
+</script>
+</body>
+</html>
