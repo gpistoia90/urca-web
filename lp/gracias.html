@@ -45,5 +45,46 @@
     </div>
   </div>
 </main>
+<div class="aviso-cookies oscuro" id="aviso-cookies" role="dialog" aria-labelledby="aviso-cookies-tit" hidden>
+  <p id="aviso-cookies-tit"><b>¿Aceptas cookies de medición?</b> Usamos Google (Analytics y Ads) y el píxel de Meta para saber qué anuncios traen contactos. Solo se activan si aceptas. <a href="/privacidad#cookies">Más información</a></p>
+  <div class="aviso-cookies-botones"><button type="button" class="btn btn-borde btn-peq" data-cookies="no">Rechazar</button><button type="button" class="btn btn-borde btn-peq" data-cookies="si">Aceptar</button></div>
+</div>
+<script>
+(function () {
+  var CLAVE = 'urca-cookies', ID = '976037541966615', EVENTOS = [["track", "Lead", {"origen": "landing"}]];
+  function leer() { try { return localStorage.getItem(CLAVE); } catch (e) { return null; } }
+  function guardar(v) { try { localStorage.setItem(CLAVE, v); } catch (e) {} }
+  function cargar() {
+    if (window.fbq) return;
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+    window.fbq('init', ID);
+    window.fbq('track', 'PageView');
+    EVENTOS.forEach(function (ev) { window.fbq.apply(null, ev); });
+  }
+  function consentir(si) {
+    if (typeof window.gtag !== 'function') return;
+    var x = si ? 'granted' : 'denied';
+    window.gtag('consent', 'update', { ad_storage: x, ad_user_data: x, ad_personalization: x, analytics_storage: x });
+  }
+  function borrar() {
+    var h = location.hostname, dominios = ['', h, '.' + h.replace(/^www\./, '')];
+    ['_fbp', '_fbc', '_ga', '_gcl_au', '_gcl_aw'].forEach(function (c) { dominios.forEach(function (d) { document.cookie = c + '=; Max-Age=0; path=/' + (d ? '; domain=' + d : ''); }); });
+  }
+  var aviso = document.getElementById('aviso-cookies');
+  aviso.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-cookies]'); if (!b) return;
+    var v = b.getAttribute('data-cookies'), antes = leer();
+    guardar(v); aviso.hidden = true;
+    consentir(v === 'si');
+    if (v === 'si') cargar();
+    else { borrar(); if (antes === 'si') location.reload(); }
+  });
+  document.querySelectorAll('[data-abrir-cookies]').forEach(function (a) {
+    a.addEventListener('click', function (ev) { ev.preventDefault(); aviso.hidden = false; aviso.querySelector('[data-cookies]').focus(); });
+  });
+  var v = leer();
+  if (v === 'si') cargar(); else if (v !== 'no') aviso.hidden = false;
+})();
+</script>
 </body>
 </html>
